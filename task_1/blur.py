@@ -1,12 +1,58 @@
 import numpy as np
 
-#def pad_image(...)
-    #return ...
 
-#def box_blur(...)
-    #return ...
+def pad_image(image: np.ndarray, pad: int, mode: str) -> np.ndarray:
+    if image.ndim != 2:
+        raise ValueError("Изображение должно быть двумерным")
 
-def make_test_image(size: int = 40) -> Image:
+    if pad < 0:
+        raise ValueError("Ширина padding не может быть отрицательной")
+
+    if mode == "zero":
+        return np.pad(
+            image,
+            pad_width=pad,
+            mode="constant",
+            constant_values=0
+        )
+
+    elif mode == "edge":
+        return np.pad(
+            image,
+            pad_width=pad,
+            mode="edge"
+        )
+
+    else:
+        raise ValueError("Неизвестный режим padding")
+
+def box_blur(image: np.ndarray, kernel_size: int, mode: str) -> np.ndarray:
+    if image.ndim != 2:
+        raise ValueError("Изображение должно быть двумерным")
+
+    if kernel_size <= 0 or kernel_size % 2 == 0:
+        raise ValueError("Размер ядра должен быть положительным нечётным числом")
+
+    pad = kernel_size // 2
+
+    padded_image = pad_image(image, pad, mode)
+
+    blurred_image = np.zeros(image.shape, dtype=float)
+
+    for i in range(image.shape[0]):
+        for j in range(image.shape[1]):
+            window = padded_image[
+                i:i + kernel_size,
+                j:j + kernel_size
+            ]
+
+            blurred_image[i, j] = np.mean(window)
+
+    return blurred_image
+
+
+
+def make_test_image(size: int = 40) -> np.ndarray:
     import random
     random.seed(0)
     img = np.zeros((size, size))
@@ -25,7 +71,7 @@ def main():
  
     image = make_test_image(size=40)
  
-    blurred_k3 = box_blur(image, kernel_size=9, mode="edge")
+    blurred_k3 = box_blur(image, kernel_size=3, mode="edge")
     blurred_k9 = box_blur(image, kernel_size=9, mode="zero")
  
     fig, axes = plt.subplots(1, 3, figsize=(12, 4))
